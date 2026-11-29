@@ -40,9 +40,8 @@ export function useUpdateContent() {
       id: string;
       patch: Partial<ContentItemInput>;
     }) => contentService.update(id, patch),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: contentKeys.all });
-    },
+    // Ditunggu, supaya status "menyimpan" baru selesai setelah data terbaru tampil.
+    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
   });
 }
 
