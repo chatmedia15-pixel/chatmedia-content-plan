@@ -14,11 +14,19 @@ import {
   CheckCircle2,
   BarChart3,
 } from "lucide-react";
-import { Card, Pill, BrandDot, KpiCard, Select } from "@/components/ui";
+import {
+  Card,
+  Pill,
+  BrandAvatar,
+  BrandDot,
+  KpiCard,
+  Select,
+} from "@/components/ui";
 import { SimpleBarChart } from "@/components/charts/SimpleBarChart";
 import { SimplePieChart } from "@/components/charts/SimplePieChart";
 import { BRANDS } from "@/lib/constants";
 import { fmtNum } from "@/lib/format";
+import { duplicateTotals, mergeSharedPosts } from "@/lib/instagram-stats";
 import { useInstagramSnapshots, useSyncInstagram } from "@/hooks/useInstagram";
 import { useToast } from "@/hooks/useToast";
 import type { SocialSnapshot } from "@/types/content";
@@ -143,6 +151,10 @@ export function InstagramPanel() {
       t.avgViews += b.avgViews;
       t.avgER += b.engagementRate;
     });
+    // Post kolaborasi tercatat di beberapa akun: hitung sekali saja.
+    const dup = duplicateTotals(validBrands.flatMap((b) => b.recentPosts));
+    t.likes -= dup.likes;
+    t.views -= dup.views;
     if (t.brands > 0) {
       t.avgLikes = t.avgLikes / t.brands;
       t.avgViews = t.avgViews / t.brands;
@@ -217,8 +229,8 @@ export function InstagramPanel() {
     out.push({
       tone: "neutral",
       icon: "📈",
-      title: "Total Jangkauan",
-      text: `${fmtNum(totals.views)} views · ${fmtNum(totals.likes)} likes · ${totals.posts} konten · ${totals.brands} brand`,
+      title: "Performa Post Terbaru",
+      text: `${fmtNum(totals.views)} views · ${fmtNum(totals.likes)} likes · ${totals.brands} brand`,
     });
 
     return out;
@@ -247,7 +259,7 @@ export function InstagramPanel() {
         });
       });
     });
-    return out;
+    return mergeSharedPosts(out);
   }, [validBrands]);
 
   // ── Charts data ──────────────────────────────
@@ -495,7 +507,7 @@ function OverviewTab({
         />
         <KpiCard
           icon={Heart}
-          label="Total Likes"
+          label="Likes Post Terbaru"
           value={fmtNum(totals.likes)}
           sub={`Avg ${fmtNum(totals.avgLikes)} per post`}
           iconColor="#16A34A"
@@ -503,7 +515,7 @@ function OverviewTab({
         />
         <KpiCard
           icon={Eye}
-          label="Total Views"
+          label="Views Post Terbaru"
           value={fmtNum(totals.views)}
           sub={`Avg ${fmtNum(totals.avgViews)} per post`}
           iconColor="#7C3AED"
@@ -869,21 +881,7 @@ function ComparisonTab({
                   {medal}
                 </span>
 
-                {b.avatar ? (
-                  <img
-                    src={b.avatar}
-                    alt={b.name}
-                    className="h-10 w-10 shrink-0 rounded-full object-cover"
-                    style={{ border: `2px solid ${b.color}` }}
-                  />
-                ) : (
-                  <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                    style={{ backgroundColor: b.color }}
-                  >
-                    {b.shortName.substring(0, 2).toUpperCase()}
-                  </div>
-                )}
+                <BrandAvatar src={b.avatar} name={b.name} color={b.color} />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">

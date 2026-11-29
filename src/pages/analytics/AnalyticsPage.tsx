@@ -174,7 +174,7 @@ export function AnalyticsPage() {
           icon={CalendarDays}
           label="Kalender"
           value={kpi.calendar}
-          sub="Sedang diproduksi"
+          sub="Belum tayang"
           iconColor="#7C3AED"
           iconBg="#F5F3FF"
         />

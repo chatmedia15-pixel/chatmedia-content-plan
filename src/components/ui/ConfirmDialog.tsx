@@ -40,6 +40,9 @@ export function ConfirmDialog({
       onClick={() => !loading && onCancel()}
     >
       <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
         className="w-full max-w-sm animate-in rounded-2xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -53,6 +56,7 @@ export function ConfirmDialog({
           <button
             onClick={onCancel}
             disabled={loading}
+            aria-label="Tutup"
             className="rounded-lg p-1.5 transition hover:bg-slate-100 disabled:opacity-50"
           >
             <X className="h-4 w-4 text-sub" />

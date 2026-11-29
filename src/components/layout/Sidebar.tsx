@@ -118,7 +118,7 @@ function SidebarContent({
         >
           <div className="flex items-center gap-2 text-xs font-medium text-white">
             <Plug className="h-3.5 w-3.5" />
-            Gemini AI
+            Nexotao AI
             <span
               className="ml-auto h-2 w-2 animate-pulse-dot rounded-full"
               style={{ backgroundColor: "#16A34A" }}
