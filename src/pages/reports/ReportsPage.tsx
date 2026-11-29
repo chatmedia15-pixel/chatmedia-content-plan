@@ -27,6 +27,8 @@ import { SimpleBarChart } from "@/components/charts/SimpleBarChart";
 import { SimplePieChart } from "@/components/charts/SimplePieChart";
 import { BRANDS } from "@/lib/constants";
 import { fmtNum, fmtDate, monthKey, monthLabel } from "@/lib/format";
+import { displayStatus } from "@/lib/content-stats";
+import { duplicateTotals, mergeSharedPosts } from "@/lib/instagram-stats";
 import { useContentItems } from "@/hooks/useContentItems";
 import { useInstagramSnapshots } from "@/hooks/useInstagram";
 import { useToast } from "@/hooks/useToast";
@@ -312,7 +314,8 @@ function LaporanTab({ items }: { items: ContentItem[] }) {
   const byStatus = useMemo(() => {
     const g: Record<string, number> = {};
     items.forEach((it) => {
-      g[it.production_status] = (g[it.production_status] ?? 0) + 1;
+      const status = displayStatus(it);
+      g[status] = (g[status] ?? 0) + 1;
     });
     return Object.entries(g).map(([name, value]) => ({ name, value }));
   }, [items]);
@@ -366,7 +369,7 @@ function LaporanTab({ items }: { items: ContentItem[] }) {
         />
         <KpiCard
           icon={Users}
-          label="Brand Terbaik"
+          label="Brand Terbanyak"
           value={kpi.topBrand}
           sub="Paling banyak publish"
           iconColor="#D97706"
@@ -374,7 +377,7 @@ function LaporanTab({ items }: { items: ContentItem[] }) {
         />
         <KpiCard
           icon={Sparkles}
-          label="Format Terbaik"
+          label="Format Terbanyak"
           value={kpi.topFormat}
           sub="Paling sering dipakai"
           iconColor="#7C3AED"
@@ -663,7 +666,7 @@ function AnalitikTab({
       });
     });
 
-    return out;
+    return mergeSharedPosts(out);
   }, [igData]);
 
   const [postCategory, setPostCategory] = useState<
@@ -684,8 +687,14 @@ function AnalitikTab({
       t.likes += b.totalLikes;
       t.views += b.totalViews;
     });
+    // Post kolaborasi tercatat di beberapa akun: hitung sekali saja.
+    const dup = duplicateTotals(
+      BRANDS.flatMap((b) => igData?.[b.id]?.recent_posts ?? []),
+    );
+    t.likes -= dup.likes;
+    t.views -= dup.views;
     return t;
-  }, [brands]);
+  }, [brands, igData]);
 
   const chartFollowers = brands.map((b) => ({
     name: b.name.split(" ")[0],

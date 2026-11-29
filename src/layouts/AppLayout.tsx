@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
@@ -27,7 +27,13 @@ export function AppLayout() {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
         <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6 md:px-8">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="py-12 text-center text-sm text-sub">Memuat…</div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

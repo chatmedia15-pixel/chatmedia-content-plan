@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
   Archive,
   CalendarRange,
   Film,
@@ -14,11 +15,13 @@ import {
   Loader2,
   Zap,
 } from "lucide-react";
-import { Card, Pill, BrandDot, KpiCard } from "@/components/ui";
+import { Card, Pill, BrandAvatar, BrandDot, KpiCard } from "@/components/ui";
 import { BRANDS, PRODUCTION_STATUSES, statusStyle } from "@/lib/constants";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { daysUntil } from "@/lib/format";
 import { thisMonthKey } from "@/lib/date";
+import { isLate } from "@/lib/content-stats";
+import { daysSinceSync } from "@/lib/instagram-stats";
 import { useContentItems } from "@/hooks/useContentItems";
 import { useInstagramSnapshots, useSyncInstagram } from "@/hooks/useInstagram";
 import { useToast } from "@/hooks/useToast";
@@ -88,9 +91,8 @@ export function DashboardPage() {
   const publishedThisMonth = publishedItems.filter((p) =>
     p.planned_date?.startsWith(monthKey),
   ).length;
-  const plannedThisMonth = planningItems.filter((p) =>
-    p.planned_date?.startsWith(monthKey),
-  ).length;
+  // Rencana belum punya tanggal, jadi dihitung semua (bukan per bulan).
+  const lateCount = calendarItems.filter(isLate).length;
 
   // ── Greeting ──
   const hour = new Date().getHours();
@@ -162,7 +164,7 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <KpiCard
             icon={Archive}
             label={`Dipublikasi ${new Date().toLocaleDateString("id-ID", { month: "long" }).split(" ")[0]}`}
@@ -172,17 +174,24 @@ export function DashboardPage() {
           />
           <KpiCard
             icon={CalendarRange}
-            label="Direncanakan"
-            value={plannedThisMonth}
+            label="Perencanaan"
+            value={planningItems.length}
             iconColor="#D97706"
             iconBg="#FEF6E7"
           />
           <KpiCard
             icon={Film}
-            label="Sedang Produksi"
+            label="Di Kalender"
             value={calendarItems.length}
             iconColor="#2F5CFF"
             iconBg="#EEF2FF"
+          />
+          <KpiCard
+            icon={AlertTriangle}
+            label="Terlewat"
+            value={lateCount}
+            iconColor={lateCount > 0 ? "#DC2626" : "#5B6478"}
+            iconBg={lateCount > 0 ? "#FDECEC" : "#F1F5F9"}
           />
         </div>
 
@@ -410,6 +419,7 @@ function InstagramPanel({
   onRefresh,
   onSync,
 }: InstagramPanelProps) {
+  const syncAge = syncedAt ? daysSinceSync(syncedAt) : 0;
   const syncLabel = syncedAt
     ? new Date(syncedAt).toLocaleString("id-ID")
     : "Belum pernah sync";
@@ -457,6 +467,11 @@ function InstagramPanel({
 
       <div className="mb-3 text-[10px] text-sub">
         Terakhir sync: {syncLabel}
+        {syncAge >= 7 && (
+          <span className="ml-1 font-semibold text-warn">
+            (data sudah {syncAge} hari, klik Sync)
+          </span>
+        )}
       </div>
 
       {error && (
@@ -516,13 +531,11 @@ function InstagramPanel({
                   )}
                 </div>
                 <div className="mt-3 flex items-center gap-3">
-                  {d.avatar_url && (
-                    <img
-                      src={d.avatar_url}
-                      alt={d.username}
-                      className="h-10 w-10 shrink-0 rounded-full border-2 border-line object-cover"
-                    />
-                  )}
+                  <BrandAvatar
+                    src={d.avatar_url}
+                    name={brand.name}
+                    color={brand.color}
+                  />
                   <div className="min-w-0">
                     <div className="text-2xl font-semibold text-ink">
                       {fmtNum(d.followers)}

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { authService } from "@/features/auth/auth.service";
 import { useSession } from "@/features/auth/useSession";
 
@@ -10,6 +10,7 @@ export function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +29,11 @@ export function LoginPage() {
       navigate("/beranda", { replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal masuk.";
-      setError(msg);
+      setError(
+        msg === "Invalid login credentials"
+          ? "Email atau password salah."
+          : msg,
+      );
       setSubmitting(false);
     }
   }
@@ -56,32 +61,51 @@ export function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={submitting}
-              className="rounded-lg border border-line px-3 py-2.5 text-sm text-ink outline-none transition focus:border-primary disabled:opacity-60"
+              className="rounded-lg border border-line px-3 py-2.5 text-base text-ink outline-none transition focus:border-primary disabled:opacity-60 sm:text-sm"
             />
           </label>
 
           <label className="flex flex-col gap-1 text-xs text-sub">
             <span className="font-medium">Password</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={submitting}
-              className="rounded-lg border border-line px-3 py-2.5 text-sm text-ink outline-none transition focus:border-primary disabled:opacity-60"
-            />
+            <span className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={submitting}
+                className="w-full rounded-lg border border-line py-2.5 pl-3 pr-12 text-base text-ink outline-none transition focus:border-primary disabled:opacity-60 sm:text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={
+                  showPassword ? "Sembunyikan password" : "Lihat password"
+                }
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-sub"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </span>
           </label>
 
           {error && (
-            <div className="rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger">
+            <div
+              role="alert"
+              className="rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger"
+            >
               {error}
             </div>
           )}
 
           <button
             type="submit"
-            disabled={submitting || !email || !password}
+            disabled={submitting}
             className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-60"
           >
             {submitting ? (

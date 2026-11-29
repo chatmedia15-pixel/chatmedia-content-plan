@@ -25,7 +25,8 @@ import {
 } from "@/components/forms/ContentForm";
 import { ContentDetailModal } from "@/components/forms/ContentDetailModal";
 import { BRANDS, PRODUCTION_STATUSES, statusStyle } from "@/lib/constants";
-import { fmtDate, isToday, isOverdue, relativeDay } from "@/lib/format";
+import { fmtDate, isToday, relativeDay } from "@/lib/format";
+import { isLate } from "@/lib/content-stats";
 import {
   useContentItems,
   useUpdateContent,
@@ -67,10 +68,7 @@ export function CalendarPage() {
   const globalStats = useMemo(() => {
     const total = items.length;
     const today = items.filter((it) => isToday(it.planned_date)).length;
-    const overdue = items.filter(
-      (it) =>
-        isOverdue(it.planned_date) && it.production_status !== "Siap Publikasi",
-    ).length;
+    const overdue = items.filter(isLate).length;
     return { total, today, overdue };
   }, [items]);
 
@@ -287,9 +285,7 @@ export function CalendarPage() {
 
                 {/* Jadwal */}
                 {(() => {
-                  const late =
-                    isOverdue(p.planned_date) &&
-                    p.production_status !== "Siap Publikasi";
+                  const late = isLate(p);
                   const today = isToday(p.planned_date);
                   const color = late
                     ? "#DC2626"

@@ -4,6 +4,7 @@ import { Card, Pill, SectionHeader, AiBadge } from "@/components/ui";
 import { useAnalyzeInsights } from "@/hooks/useAi";
 import { useToast } from "@/hooks/useToast";
 import { BRANDS } from "@/lib/constants";
+import { displayStatus } from "@/lib/content-stats";
 import { useContentItems } from "@/hooks/useContentItems";
 
 // ─────────────────────────────────────────────────────────
@@ -79,8 +80,8 @@ export function InsightsPage() {
 
       const statusBreakdown: Record<string, number> = {};
       brandItems.forEach((it) => {
-        statusBreakdown[it.production_status] =
-          (statusBreakdown[it.production_status] ?? 0) + 1;
+        const status = displayStatus(it);
+        statusBreakdown[status] = (statusBreakdown[status] ?? 0) + 1;
       });
 
       const statusText = Object.entries(statusBreakdown)

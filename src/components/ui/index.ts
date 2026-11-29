@@ -1,6 +1,7 @@
 export { Card } from "./Card";
 export { Pill } from "./Pill";
 export { BrandDot } from "./BrandDot";
+export { BrandAvatar } from "./BrandAvatar";
 export { PlatformIcon } from "./PlatformIcon";
 export { AiBadge } from "./AiBadge";
 export { KpiCard } from "./KpiCard";
