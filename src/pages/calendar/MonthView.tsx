@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Edit, Eye } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Edit, Eye, Trash2 } from "lucide-react";
 import { BrandDot, Card, Pill, Select } from "@/components/ui";
-import { BRANDS } from "@/lib/constants";
+import { BRANDS, PRODUCTION_STATUSES, statusStyle } from "@/lib/constants";
 import { displayStatus, isLate } from "@/lib/content-stats";
 import { thisMonthKey, today } from "@/lib/date";
 import { brandColor, brandName, cx, fmtDateFull, monthLabel } from "@/lib/format";
@@ -19,6 +19,11 @@ interface MonthViewProps {
   scheduledError: boolean;
   onDetail: (item: ContentItem) => void;
   onEdit: (item: ContentItem) => void;
+  onStatusChange: (item: ContentItem, status: string) => void;
+  onPublish: (item: ContentItem) => void;
+  onDelete: (item: ContentItem) => void;
+  /** Perubahan status yang sedang disimpan */
+  savingStatus: { id: string; status: string } | null;
 }
 
 export function MonthView({
@@ -27,6 +32,10 @@ export function MonthView({
   scheduledError,
   onDetail,
   onEdit,
+  onStatusChange,
+  onPublish,
+  onDelete,
+  savingStatus,
 }: MonthViewProps) {
   const [month, setMonth] = useState(thisMonthKey);
   const [selected, setSelected] = useState<string | null>(today);
@@ -231,35 +240,48 @@ export function MonthView({
                     {it.format ? ` · ${it.format}` : ""}
                   </div>
                 </div>
-                <Pill
-                  tone={
-                    isLate(it)
-                      ? "bad"
-                      : it.workflow_stage === "published"
-                        ? "good"
-                        : "blue"
-                  }
-                >
-                  {isLate(it)
-                    ? `Terlewat · ${displayStatus(it)}`
-                    : displayStatus(it)}
-                </Pill>
-                <div className="flex gap-2">
+                {isLate(it) && <Pill tone="bad">Terlewat</Pill>}
+                {it.workflow_stage === "calendar" ? (
+                  <StatusSelect
+                    item={it}
+                    saving={savingStatus}
+                    onChange={onStatusChange}
+                  />
+                ) : (
+                  <Pill tone="good">{displayStatus(it)}</Pill>
+                )}
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
                   <button
                     onClick={() => onDetail(it)}
-                    className="flex h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs font-medium text-ai transition hover:bg-ai-bg"
+                    className="flex h-11 items-center justify-center gap-1 rounded-lg border border-line px-3 text-xs font-medium text-ai transition hover:bg-ai-bg"
                   >
                     <Eye className="h-3 w-3" />
                     Detail
                   </button>
                   {it.workflow_stage === "calendar" && (
-                    <button
-                      onClick={() => onEdit(it)}
-                      className="flex h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs font-medium text-primary transition hover:bg-primary-light"
-                    >
-                      <Edit className="h-3 w-3" />
-                      Edit
-                    </button>
+                    <>
+                      <button
+                        onClick={() => onEdit(it)}
+                        className="flex h-11 items-center justify-center gap-1 rounded-lg border border-line px-3 text-xs font-medium text-primary transition hover:bg-primary-light"
+                      >
+                        <Edit className="h-3 w-3" />
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => onDelete(it)}
+                        className="flex h-11 items-center justify-center gap-1 rounded-lg border border-danger-bg px-3 text-xs font-medium text-danger transition hover:bg-danger-bg"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Hapus
+                      </button>
+                      <button
+                        onClick={() => onPublish(it)}
+                        className="flex h-11 items-center justify-center gap-1 rounded-lg bg-success px-3 text-xs font-medium text-white transition hover:opacity-90"
+                      >
+                        <Check className="h-3 w-3" />
+                        Publish
+                      </button>
+                    </>
                   )}
                 </div>
               </li>
@@ -268,5 +290,35 @@ export function MonthView({
         )}
       </Card>
     </div>
+  );
+}
+
+function StatusSelect({
+  item,
+  saving,
+  onChange,
+}: {
+  item: ContentItem;
+  saving: MonthViewProps["savingStatus"];
+  onChange: MonthViewProps["onStatusChange"];
+}) {
+  // Selagi menyimpan, tampilkan pilihan baru supaya tidak "memantul" ke status lama.
+  const value = saving?.id === item.id ? saving.status : item.production_status;
+  const style = statusStyle(value);
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(item, e.target.value)}
+      disabled={saving !== null}
+      aria-label={`Status ${item.title}`}
+      className="h-11 cursor-pointer rounded-lg border border-line px-2 text-xs font-semibold disabled:cursor-wait disabled:opacity-60"
+      style={{ color: style.fg, backgroundColor: style.bg }}
+    >
+      {PRODUCTION_STATUSES.map((s) => (
+        <option key={s} value={s}>
+          {s}
+        </option>
+      ))}
+    </select>
   );
 }

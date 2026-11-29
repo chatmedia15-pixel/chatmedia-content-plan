@@ -68,6 +68,11 @@ export function CalendarPage() {
 
   const items = query.data ?? [];
 
+  const savingPatch = updateMut.isPending ? updateMut.variables : undefined;
+  const savingStatus = savingPatch?.patch.production_status
+    ? { id: savingPatch.id, status: savingPatch.patch.production_status }
+    : null;
+
   // ── Filter per Brand Aktif ──
   const filtered = useMemo(() => {
     return items
@@ -243,6 +248,10 @@ export function CalendarPage() {
           scheduledError={query.isError}
           onDetail={setDetail}
           onEdit={setEditing}
+          onStatusChange={handleStatusChange}
+          onPublish={setPublishItem}
+          onDelete={setDeleteItem}
+          savingStatus={savingStatus}
         />
       )}
 
